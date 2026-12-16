@@ -1,0 +1,27 @@
+# Hoistra's own services, as the CMMS on this machine needs them. An overlay for Hoistra's compose files, run from
+# Hoistra's folder (scripts/hoistra.sh does it):
+#   svc-operations-intelligence  sign-in, adding a building
+#   svc-deepagents               Ask Hoistra
+#   svc-udr                      the records the orchestrator reads
+#   backend-app                  the work order tools the orchestrator uses
+#   schema-mapper-app            finds the records related to a question. Searching inside documents does not need it:
+#                                svc-operations-intelligence does that from the text already in the database.
+# Each is reachable from this machine only; schema-mapper-app only from the other containers.
+services:
+  schema-mapper-app:
+    environment:
+      # Every few minutes it marks silent migration runs as failed, for every company. On the shared database that is the
+      # deployed copy's job, not a laptop's: once a year here is as good as never.
+      RUN_INTERRUPTED_CHECK_SECONDS: "31536000"
+  svc-udr:
+    ports:
+      - "127.0.0.1:8006:8006"
+  backend-app:
+    ports: !override
+      - "127.0.0.1:8007:8007"
+  svc-deepagents:
+    environment:
+      # On start-up it deletes chat traces older than this. The shared database is cleaned by the deployed copy, not by a laptop.
+      TRACE_RETENTION_DAYS: "36500"
+    ports:
+      - "127.0.0.1:8008:8008"

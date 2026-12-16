@@ -1,0 +1,39 @@
+# Local development and tests. This Postgres is a throwaway copy of the UDR's structure, on port 55432.
+# To run the CMMS against Hoistra's shared database instead, see docs/DATABASE.md: that is a deliberate,
+# separate step and never happens from this file.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: cmms
+      POSTGRES_PASSWORD: cmms-local-only
+      POSTGRES_DB: cmms
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - cmms-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cmms -d cmms"]
+      interval: 3s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      CMMS_FRONTEND_DIR: /app/frontend
+      CMMS_FILES_DIR: /data/files
+    ports:
+      - "127.0.0.1:8710:8710"
+    volumes:
+      - cmms-files:/data/files
+    profiles: ["app"]
+
+volumes:
+  cmms-db:
+  cmms-files:
